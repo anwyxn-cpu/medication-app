@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>복약 관리</title>
+<style>
+  :root {
+    --teal-50: #E1F5EE; --teal-100: #9FE1CB; --teal-400: #1D9E75; --teal-600: #0F6E56; --teal-800: #085041;
+    --purple-50: #EEEDFE; --purple-100: #CECBF6; --purple-400: #7F77DD; --purple-600: #534AB7; --purple-800: #3C3489;
+    --amber-50: #FAEEDA; --amber-100: #FAC775; --amber-400: #BA7517; --amber-600: #854F0B; --amber-800: #633806;
+    --red-50: #FCEBEB; --red-100: #F7C1C1; --red-400: #E24B4A; --red-600: #A32D2D; --red-800: #791F1F;
+    --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-400: #378ADD; --blue-600: #185FA5; --blue-800: #0C447C;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-400: #888780; --gray-600: #5F5E5A; --gray-800: #444441;
+    --bg: #F8F8F6; --surface: #FFFFFF; --border: rgba(0,0,0,0.1); --border-md: rgba(0,0,0,0.2);
+    --text-primary: #1A1A18; --text-secondary: #5F5E5A; --text-hint: #888780;
+    --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+    --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121210; --surface: #1E1E1C; --border: rgba(255,255,255,0.1); --border-md: rgba(255,255,255,0.2);
+      --text-primary: #F0EFE8; --text-secondary: #B4B2A9; --text-hint: #888780;
+      --teal-50: #04342C; --teal-100: #085041; --teal-400: #1D9E75; --teal-600: #5DCAA5; --teal-800: #9FE1CB;
+      --purple-50: #26215C; --purple-100: #3C3489; --purple-400: #7F77DD; --purple-600: #AFA9EC; --purple-800: #CECBF6;
+      --amber-50: #412402; --amber-100: #633806; --amber-400: #EF9F27; --amber-600: #FAC775; --amber-800: #FAEEDA;
+      --red-50: #501313; --red-100: #791F1F; --red-400: #E24B4A; --red-600: #F09595; --red-800: #F7C1C1;
+      --blue-50: #042C53; --blue-100: #0C447C; --blue-400: #378ADD; --blue-600: #85B7EB; --blue-800: #B5D4F4;
+      --gray-50: #2C2C2A; --gray-100: #444441; --gray-400: #888780; --gray-600: #B4B2A9; --gray-800: #D3D1C7;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text-primary); font-size: 16px; }
+
+  /* Layout */
+  #app { height: 100dvh; display: flex; flex-direction: column; }
+  #statusBar { height: var(--safe-top); background: var(--surface); flex-shrink: 0; }
+  #topBar { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 14px 20px 14px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  #topBar .title { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+  #pageContent { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 16px; }
+  #navBar { background: var(--surface); border-top: 0.5px solid var(--border); padding-bottom: var(--safe-bottom); display: flex; flex-shrink: 0; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 6px; cursor: pointer; border: none; background: transparent; color: var(--text-hint); font-size: 10px; font-weight: 500; letter-spacing: 0.01em; transition: color 0.15s; }
+  .nav-btn.active { color: var(--teal-400); }
+  .nav-btn svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Shared components */
+  .card { background: var(--surface); border-radius: var(--radius-md); border: 0.5px solid var(--border); margin: 0 16px 12px; overflow: hidden; }
+  .section-label { font-size: 12px; font-weight: 600; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.06em; padding: 18px 20px 8px; }
+  .row-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; transition: background 0.1s; }
+  .row-item:not(:last-child) { border-bottom: 0.5px solid var(--border); }
+  .row-item:active { background: var(--bg); }
+  .row-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .row-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .row-text { flex: 1; }
+  .row-title { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+  .row-sub { font-size: 13px; color: var(--text-secondary); margin-top: 1px; }
+  .chevron { color: var(--text-hint); }
+  .chevron svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .badge-pill { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 100px; }
+  .pill-teal { background: var(--teal-50); color: var(--teal-800); }
+  .pill-red { background: var(--red-50); color: var(--red-800); }
+  .pill-amber { background: var(--amber-50); color: var(--amber-800); }
+  .pill-gray { background: var(--gray-50); color: var(--gray-800); }
+  .btn-primary { background: var(--teal-400); color: #fff; border: none; border-radius: var(--radius-md); padding: 14px 20px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.15s; }
+  .btn-primary:active { opacity: 0.8; }
+  .btn-primary svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-ghost { background: transparent; color: var(--teal-400); border: 0.5px solid var(--teal-400); border-radius: var(--radius-md); padding: 12px 20px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.1s; }
+  .btn-ghost:active { background: var(--teal-50); }
+  .toggle { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--gray-100); border-radius: 100px; cursor: pointer; transition: background 0.2s; }
+  .toggle-slider::after { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform 0.2s; }
+  .toggle input:checked + .toggle-slider { background: var(--teal-400); }
+  .toggle input:checked + .toggle-slider::after { transform: translateX(20px); }
+  input[type=text], input[type=time], select, textarea { background: var(--bg); border: 0.5px solid var(--border-md); border-radius: var(--radius-sm); padding: 11px 13px; font-size: 15px; color: var(--text-primary); width: 100%; outline: none; font-family: inherit; }
+  textarea { resize: none; line-height: 1.5; }
+  input[type=text]:focus, input[type=time]:focus, select:focus, textarea:focus { border-color: var(--teal-400); }
+  label.form-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); display: block; margin-bottom: 6px; }
+  .form-group { margin-bottom: 16px; }
+
+  /* Sheet overlay */
+  .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: none; align-items: flex-end; justify-content: center; }
+  .sheet-overlay.open { display: flex; }
+  .sheet { background: var(--surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; width: 100%; max-width: 480px; max-height: 90dvh; display: flex; flex-direction: column; padding-bottom: var(--safe-bottom); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border-md); border-radius: 100px; margin: 10px auto 0; flex-shrink: 0; }
+  .sheet-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+  .sheet-title { font-size: 17px; font-weight: 600; }
+  .sheet-close { background: var(--bg); border: none; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); }
+  .sheet-close svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 20px; }
+  .sheet-footer { padding: 12px 20px; border-top: 0.5px solid var(--border); flex-shrink: 0; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: calc(80px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--gray-800); color: #fff; padding: 10px 18px; border-radius: 100px; font-size: 14px; font-weight: 500; z-index: 200; opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Home page */
+  .home-header { padding: 20px 20px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .home-greeting { font-size: 22px; font-weight: 700; color: var(--text-primary); }
+  .home-date { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .streak-chip { display: inline-flex; align-items: center; gap: 5px; background: var(--amber-50); color: var(--amber-800); border-radius: 100px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+  .streak-chip svg { width: 15px; height: 15px; stroke: currentColor; fill: currentColor; stroke-width: 0; }
+  .progress-card { margin: 0 16px 12px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 16px; }
+  .progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .progress-label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .progress-count { font-size: 14px; font-weight: 600; color: var(--teal-400); }
+  .prog-bar { height: 8px; background: var(--bg); border-radius: 100px; overflow: hidden; border: 0.5px solid var(--border); margin-bottom: 16px; }
+  .prog-fill { height: 100%; border-radius: 100px; background: var(--teal-400); transition: width 0.5s ease; }
+  .week-dots { display: flex; gap: 4px; }
+  .w-dot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .w-circle { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border-md); background: var(--bg); display: flex; align-items: center; justify-content: center; }
+  .w-circle svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .w-circle.done { background: var(--teal-400); border-color: var(--teal-400); color: #fff; }
+  .w-circle.partial { background: var(--teal-50); border-color: var(--teal-100); color: var(--teal-800); }
+  .w-circle.today-ring { border-color: var(--teal-400); border-width: 2px; }
+  .w-label { font-size: 10px; color: var(--text-hint); font-weight: 500; }
+  .w-label.today-lbl { color: var(--teal-400); }
+  .med-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; transition: background 0.1s; }
+  .med-item:not(:last-child) { border-bottom: 0.5px solid var(--border); }
+  .med-item:active { background: var(--bg); }
+  .med-dot { width: 40px; height: 40px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .med-dot svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .med-info { flex: 1; }
+  .med-name { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+  .med-time { font-size: 13px; color: var(--text-secondary); margin-top: 1px; }
+  .check-circle { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border-md); display: flex; align-items: center; justify-content: center; color: var(--text-hint); flex-shrink: 0; transition: all 0.2s; cursor: pointer; background: transparent; }
+  .check-circle svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .check-circle.done { background: var(--teal-400); border-color: var(--teal-400); color: #fff; }
+  .add-med-btn { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; color: var(--teal-400); font-size: 14px; font-weight: 500; }
+  .add-med-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Badge grid */
+  .badge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 16px; }
+  .badge-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 14px; display: flex; align-items: center; gap: 12px; }
+  .badge-card.locked { opacity: 0.45; }
+  .badge-card.earned { border-color: var(--purple-100); background: var(--purple-50); }
+  .badge-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .badge-card.earned .badge-icon { background: var(--purple-100); }
+  .badge-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .badge-desc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* Side effects page */
+  .se-item { padding: 14px 16px; cursor: pointer; transition: background 0.1s; }
+  .se-item:not(:last-child) { border-bottom: 0.5px solid var(--border); }
+  .se-item:active { background: var(--bg); }
+  .se-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .se-date { font-size: 11px; color: var(--text-hint); }
+  .se-note { font-size: 14px; color: var(--text-primary); line-height: 1.5; }
+  .severity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Report page */
+  .report-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 16px; margin-bottom: 4px; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 16px; }
+  .stat-val { font-size: 28px; font-weight: 700; color: var(--text-primary); line-height: 1; }
+  .stat-lbl { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .mini-chart { margin: 0 16px 12px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 16px; }
+  .bar-row { display: flex; align-items: flex-end; gap: 4px; height: 60px; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 4px; transition: height 0.4s ease; }
+  .bar-labels { display: flex; gap: 4px; margin-top: 4px; }
+  .bar-lbl { flex: 1; text-align: center; font-size: 9px; color: var(--text-hint); }
+
+  /* Notification settings */
+  .notif-time-row { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; border: 0.5px solid var(--border); }
+  .notif-time-label { flex: 1; font-size: 14px; color: var(--text-primary); }
+  .notif-time-val { font-size: 14px; font-weight: 500; color: var(--teal-400); cursor: pointer; }
+  .del-btn { color: var(--red-400); background: transparent; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; }
+  .del-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+
+  /* Confetti */
+  .conf { position: fixed; pointer-events: none; z-index: 300; border-radius: 2px; animation: cf 1.6s ease-in forwards; }
+  @keyframes cf { 0% { opacity:1; transform: translateY(0) rotate(0deg); } 100% { opacity:0; transform: translateY(200px) rotate(450deg); } }
+
+  /* Severity selector */
+  .sev-opts { display: flex; gap: 8px; }
+  .sev-opt { flex: 1; padding: 10px 6px; border: 1.5px solid var(--border-md); border-radius: var(--radius-sm); text-align: center; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-secondary); transition: all 0.15s; }
+  .sev-opt.sel-mild { border-color: var(--teal-400); background: var(--teal-50); color: var(--teal-800); }
+  .sev-opt.sel-moderate { border-color: var(--amber-400); background: var(--amber-50); color: var(--amber-800); }
+  .sev-opt.sel-severe { border-color: var(--red-400); background: var(--red-50); color: var(--red-800); }
+
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--text-hint); }
+  .empty-state svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin: 0 auto 12px; display: block; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="statusBar"></div>
+
+  <div id="topBar">
+    <span class="title" id="pageTitle">홈</span>
+    <div id="topAction"></div>
+  </div>
+
+  <div id="pageContent"></div>
+
+  <nav id="navBar">
+    <button class="nav-btn active" id="nb-home" onclick="showPage('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      홈
+    </button>
+    <button class="nav-btn" id="nb-side" onclick="showPage('side')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      부작용
+    </button>
+    <button class="nav-btn" id="nb-report" onclick="showPage('report')">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      리포트
+    </button>
+    <button class="nav-btn" id="nb-settings" onclick="showPage('settings')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      설정
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<!-- Add Med Sheet -->
+<div class="sheet-overlay" id="addMedSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">약 추가</span>
+      <button class="sheet-close" onclick="closeSheet('addMedSheet')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">약 이름 및 용량</label>
+        <input type="text" id="newMedName" placeholder="예: 메트포르민 500mg">
+      </div>
+      <div class="form-group">
+        <label class="form-label">복용 시간</label>
+        <input type="time" id="newMedTime" value="08:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">복용 타이밍</label>
+        <select id="newMedTiming">
+          <option value="식전">식전</option>
+          <option value="식후" selected>식후</option>
+          <option value="공복">공복</option>
+          <option value="취침 전">취침 전</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">약 종류</label>
+        <select id="newMedType">
+          <option value="pill">알약</option>
+          <option value="liquid">물약</option>
+          <option value="powder">가루약</option>
+          <option value="injection">주사</option>
+        </select>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-primary" style="width:100%" onclick="addMed()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        추가하기
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Side Effect Sheet -->
+<div class="sheet-overlay" id="addSeSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">부작용 기록</span>
+      <button class="sheet-close" onclick="closeSheet('addSeSheet')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">관련 약</label>
+        <select id="seMed"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">증상 설명</label>
+        <textarea id="seNote" rows="3" placeholder="예: 복용 1시간 후 소화불량, 메스꺼움이 있었어요."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">심각도</label>
+        <div class="sev-opts">
+          <div class="sev-opt" id="sev-mild" onclick="setSeverity('mild')">경미</div>
+          <div class="sev-opt" id="sev-moderate" onclick="setSeverity('moderate')">보통</div>
+          <div class="sev-opt" id="sev-severe" onclick="setSeverity('severe')">심함</div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-primary" style="width:100%" onclick="addSideEffect()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        기록하기
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification Settings Sheet -->
+<div class="sheet-overlay" id="notifSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">알림 시간 설정</span>
+      <button class="sheet-close" onclick="closeSheet('notifSheet')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">약을 복용하기 전 알림을 받을 시간을 설정하세요.</p>
+      <div id="notifTimeList"></div>
+      <button class="btn-ghost" style="width:100%;margin-top:8px" onclick="addNotifTime()">+ 알림 추가</button>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-primary" style="width:100%" onclick="saveNotifSettings()">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report Share Sheet -->
+<div class="sheet-overlay" id="reportSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">진료 리포트</span>
+      <button class="sheet-close" onclick="closeSheet('reportSheet')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="sheet-body" id="reportSheetBody"></div>
+    <div class="sheet-footer" style="display:flex;gap:10px">
+      <button class="btn-ghost" style="flex:1" onclick="copyReport()">텍스트 복사</button>
+      <button class="btn-primary" style="flex:1" onclick="shareReport()">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        공유하기
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = ['일','월','화','수','목','금','토'];
+const TODAY_IDX = new Date().getDay();
+const TODAY_STR = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][TODAY_IDX];
+const DATE_STR = `${new Date().getMonth()+1}월 ${new Date().getDate()}일 ${TODAY_STR}`;
+
+let state = {
+  meds: [
+    { id:1, name:'메트포르민 500mg', time:'08:00', timing:'식후', type:'pill', taken:false },
+    { id:2, name:'오메가-3 1000mg', time:'12:30', timing:'식후', type:'liquid', taken:false },
+    { id:3, name:'비타민 D 1000IU', time:'19:00', timing:'식후', type:'powder', taken:false }
+  ],
+  streak: 12,
+  weekHistory: ['done','partial','done','done','done','today','none'],
+  sideEffects: [
+    { id:1, medName:'메트포르민 500mg', note:'복용 후 약간의 소화 불편감이 있었어요.', severity:'mild', date:'2025-06-15' },
+    { id:2, medName:'오메가-3 1000mg', note:'생선 냄새가 나는 트림이 있었습니다.', severity:'mild', date:'2025-06-13' }
+  ],
+  notifTimes: ['07:45','12:15','18:45'],
+  notifEnabled: true,
+  reminderBefore: true,
+  selectedSeverity: 'mild',
+  nextId: 10,
+  badges: [
+    { icon:'🌱', name:'첫 복용', desc:'처음으로 복용 완료', earned:true },
+    { icon:'🔥', name:'7일 연속', desc:'7일 연속 복용', earned:true },
+    { icon:'⭐', name:'완벽한 하루', desc:'하루 100% 달성', earned:true },
+    { icon:'💊', name:'한 달 복용', desc:'30일 연속 달성', earned:false },
+    { icon:'🏆', name:'90일 달성', desc:'90일 연속 복용', earned:false },
+    { icon:'🎯', name:'월간 완벽', desc:'한 달 모두 100% 달성', earned:false }
+  ]
+};
+
+let currentPage = 'home';
+
+function svgIcon(d) { return `<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${d}</svg>`; }
+
+function getMedIcon(type) {
+  const icons = {
+    pill: '<circle cx="12" cy="12" r="5"/><line x1="4" y1="4" x2="8" y2="8"/><line x1="20" y1="20" x2="16" y2="16"/>',
+    liquid: '<path d="M12 2v6l4 4-4 4v6"/><path d="M12 8H6l-2 4 2 4h6"/>',
+    powder: '<path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>',
+    injection: '<path d="M18 2l4 4-8 8-4-4 8-8z"/><path d="M10.3 15.7l-6 6"/><path d="M14 6l4 4"/>'
+  };
+  const colors = { pill:'var(--purple-50)', liquid:'var(--blue-50)', powder:'var(--amber-50)', injection:'var(--red-50)' };
+  const tc = { pill:'var(--purple-800)', liquid:'var(--blue-800)', powder:'var(--amber-800)', injection:'var(--red-800)' };
+  return `<div class="med-dot" style="background:${colors[type]||'var(--gray-50)'};color:${tc[type]||'var(--gray-800)'}">${svgIcon(icons[type]||icons.pill)}</div>`;
+}
+
+function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nb-'+page)?.classList.add('active');
+  const titles = { home:'홈', side:'부작용 기록', report:'리포트', settings:'설정' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  const topAction = document.getElementById('topAction');
+  topAction.innerHTML = '';
+  if (page === 'side') {
+    topAction.innerHTML = `<button onclick="openAddSe()" style="background:var(--teal-50);color:var(--teal-800);border:none;border-radius:var(--radius-sm);padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer">+ 기록</button>`;
+  }
+  if (page === 'report') {
+    topAction.innerHTML = `<button onclick="openReportSheet()" style="background:var(--teal-50);color:var(--teal-800);border:none;border-radius:var(--radius-sm);padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer">공유</button>`;
+  }
+  const pages = { home: renderHome, side: renderSide, report: renderReport, settings: renderSettings };
+  (pages[page] || (() => {}))();
+}
+
+function renderHome() {
+  const done = state.meds.filter(m=>m.taken).length;
+  const pct = Math.round(done/state.meds.length*100);
+  const weekHtml = state.weekHistory.map((h,i) => {
+    const lbl = i===5 ? '오늘' : DAYS[(TODAY_IDX - (5-i) + 7)%7];
+    const lblClass = i===5 ? 'w-label today-lbl' : 'w-label';
+    let circleClass = 'w-circle', inner = lbl;
+    if(h==='done') { circleClass='w-circle done'; inner=`<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><polyline points="20 6 9 17 4 12"/></svg>`; }
+    else if(h==='partial') { circleClass='w-circle partial'; inner=`<svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:3"><line x1="5" y1="12" x2="19" y2="12"/></svg>`; }
+    else if(h==='today') { circleClass='w-circle today-ring'; inner='–'; }
+    else { circleClass='w-circle'; inner='–'; }
+    return `<div class="w-dot"><div class="${circleClass}">${inner}</div><span class="${lblClass}">${lbl}</span></div>`;
+  }).join('');
+
+  const medItems = state.meds.map((m,i) => {
+    const chk = m.taken ? `<div class="check-circle done" onclick="toggleMed(${i},event)"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>`
+                        : `<div class="check-circle" onclick="toggleMed(${i},event)"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+    const nameStyle = m.taken ? 'text-decoration:line-through;color:var(--text-hint)' : '';
+    const sub = m.taken ? '<span style="color:var(--teal-400);font-size:12px;font-weight:500">복용 완료 ✓</span>' : `${m.timing} · ${m.time}`;
+    return `<div class="med-item"><div style="${m.taken?'opacity:0.6':''},">${getMedIcon(m.type)}</div><div class="med-info"><div class="med-name" style="${nameStyle}">${m.name}</div><div class="med-time">${sub}</div></div>${chk}</div>`;
+  }).join('');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="home-header">
+      <div><div class="home-greeting">안녕하세요 👋</div><div class="home-date">${DATE_STR}</div></div>
+      <div class="streak-chip"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2Z"/></svg>${state.streak}일 연속</div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-top"><span class="progress-label">오늘 복약 현황</span><span class="progress-count">${done} / ${state.meds.length}</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="week-dots">${weekHtml}</div>
+    </div>
+    <div class="section-label">오늘 복용할 약</div>
+    <div class="card">
+      ${medItems}
+      <div class="add-med-btn" onclick="openSheet('addMedSheet')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>약 추가하기</div>
+    </div>
+    <div class="section-label">나의 뱃지</div>
+    <div class="badge-grid">
+      ${state.badges.map(b=>`<div class="badge-card${b.earned?'' :' locked'}"><div class="badge-icon">${b.icon}</div><div><div class="badge-name">${b.name}</div><div class="badge-desc">${b.desc}</div></div></div>`).join('')}
+    </div>
+    <div style="height:20px"></div>
+  `;
+}
+
+function toggleMed(i, e) {
+  e.stopPropagation();
+  const m = state.meds[i];
+  m.taken = !m.taken;
+  const done = state.meds.filter(x=>x.taken).length;
+  if (m.taken) {
+    const msgs = ['잘 하셨어요! 🎉','복용 완료! 💊','완벽해요! ⭐'];
+    showToast(done === state.meds.length ? '오늘 모든 약을 복용했어요! 🎉🎉' : (msgs[i%3]+' '+m.name));
+    if (done === state.meds.length) { state.streak++; state.weekHistory[5]='done'; setTimeout(confetti,200); }
+  }
+  renderHome();
+}
+
+function renderSide() {
+  const items = state.sideEffects.length === 0
+    ? `<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><p>기록된 부작용이 없어요</p></div>`
+    : state.sideEffects.slice().reverse().map(se => {
+        const sev = { mild:'var(--teal-400)', moderate:'var(--amber-400)', severe:'var(--red-400)' };
+        const sevLabel = { mild:'경미', moderate:'보통', severe:'심함' };
+        const pillCls = { mild:'pill-teal', moderate:'pill-amber', severe:'pill-red' };
+        return `<div class="se-item">
+          <div class="se-header">
+            <span class="badge-pill ${pillCls[se.severity]}">${sevLabel[se.severity]}</span>
+            <span style="font-size:11px;color:var(--text-hint);margin-left:4px">${se.medName}</span>
+            <span style="flex:1"></span>
+            <span class="se-date">${se.date}</span>
+          </div>
+          <div class="se-note">${se.note}</div>
+        </div>`;
+      }).join('');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="section-label">기록 (${state.sideEffects.length}건)</div>
+    <div class="card">${items}</div>
+    <div style="padding:0 16px"><button class="btn-primary" style="width:100%" onclick="openAddSe()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>부작용 기록하기</button></div>
+    <div style="height:20px"></div>
+  `;
+}
+
+function renderReport() {
+  const done = state.meds.filter(m=>m.taken).length;
+  const todayPct = Math.round(done/state.meds.length*100);
+  const weekDone = state.weekHistory.filter(h=>h==='done').length;
+  const weekPct = Math.round(weekDone/7*100);
+  const barData = [72,85,100,68,90,100,todayPct];
+  const barColors = barData.map(v => v===100 ? 'var(--teal-400)' : v>=70 ? 'var(--teal-100)' : 'var(--amber-100)');
+  const bars = barData.map((v,i)=>`<div class="bar" style="flex:1;height:${v*0.6}px;background:${barColors[i]};border-radius:3px 3px 0 0"></div>`).join('');
+  const barlbls = ['월','화','수','목','금','토','오늘'].map(l=>`<div class="bar-lbl">${l}</div>`).join('');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="section-label">이번 주 요약</div>
+    <div class="report-stat-grid">
+      <div class="stat-card"><div class="stat-val">${weekPct}%</div><div class="stat-lbl">주간 복약률</div></div>
+      <div class="stat-card"><div class="stat-val">${state.streak}일</div><div class="stat-lbl">연속 복용</div></div>
+      <div class="stat-card"><div class="stat-val">${state.sideEffects.length}건</div><div class="stat-lbl">부작용 기록</div></div>
+      <div class="stat-card"><div class="stat-val">${state.meds.length}종</div><div class="stat-lbl">복용 중인 약</div></div>
+    </div>
+    <div class="section-label">일별 복약률</div>
+    <div class="mini-chart">
+      <div class="bar-row">${bars}</div>
+      <div class="bar-labels">${barlbls}</div>
+    </div>
+    <div class="section-label">복용 중인 약</div>
+    <div class="card">
+      ${state.meds.map(m=>`<div class="row-item"><div>${getMedIcon(m.type)}</div><div class="row-text"><div class="row-title">${m.name}</div><div class="row-sub">${m.timing} · ${m.time}</div></div></div>`).join('')}
+    </div>
+    <div style="padding:0 16px;margin-bottom:12px">
+      <button class="btn-primary" style="width:100%" onclick="openReportSheet()">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        의사 공유 리포트 생성
+      </button>
+    </div>
+    <div style="height:20px"></div>
+  `;
+}
+
+function renderSettings() {
+  document.getElementById('pageContent').innerHTML = `
+    <div class="section-label">알림</div>
+    <div class="card">
+      <div class="row-item">
+        <div class="row-icon" style="background:var(--teal-50);color:var(--teal-800)"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+        <div class="row-text"><div class="row-title">복약 알림</div><div class="row-sub">복용 시간 알림</div></div>
+        <label class="toggle"><input type="checkbox" id="notifToggle" ${state.notifEnabled?'checked':''} onchange="state.notifEnabled=this.checked"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="row-item" onclick="openSheet('notifSheet')">
+        <div class="row-icon" style="background:var(--blue-50);color:var(--blue-800)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div class="row-text"><div class="row-title">알림 시간 설정</div><div class="row-sub">${state.notifTimes.join(' · ')}</div></div>
+        <div class="chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="row-item">
+        <div class="row-icon" style="background:var(--amber-50);color:var(--amber-800)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div class="row-text"><div class="row-title">복용 전 미리 알림</div><div class="row-sub">15분 전 알림</div></div>
+        <label class="toggle"><input type="checkbox" id="reminderToggle" ${state.reminderBefore?'checked':''} onchange="state.reminderBefore=this.checked"><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+    <div class="section-label">내 정보</div>
+    <div class="card">
+      <div class="row-item">
+        <div class="row-icon" style="background:var(--purple-50);color:var(--purple-800)"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div class="row-text"><div class="row-title">환자 이름</div><div class="row-sub">홍길동</div></div>
+        <div class="chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="row-item">
+        <div class="row-icon" style="background:var(--gray-50);color:var(--gray-800)"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>
+        <div class="row-text"><div class="row-title">담당 병원</div><div class="row-sub">충북대학교병원</div></div>
+        <div class="chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+    <div class="section-label">데이터</div>
+    <div class="card">
+      <div class="row-item" onclick="openReportSheet()">
+        <div class="row-icon" style="background:var(--teal-50);color:var(--teal-800)"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+        <div class="row-text"><div class="row-title">의사 공유 리포트</div><div class="row-sub">진료 전 리포트 생성 · 공유</div></div>
+        <div class="chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+  `;
+}
+
+function openSheet(id) { document.getElementById(id).classList.add('open'); }
+function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+
+function openAddSe() {
+  const sel = document.getElementById('seMed');
+  sel.innerHTML = state.meds.map(m=>`<option>${m.name}</option>`).join('');
+  document.getElementById('seNote').value = '';
+  setSeverity('mild');
+  openSheet('addSeSheet');
+}
+
+function setSeverity(v) {
+  state.selectedSeverity = v;
+  ['mild','moderate','severe'].forEach(s => {
+    document.getElementById('sev-'+s).className = 'sev-opt' + (s===v ? ` sel-${s}` : '');
+  });
+}
+
+function addSideEffect() {
+  const note = document.getElementById('seNote').value.trim();
+  if (!note) { showToast('증상 설명을 입력해주세요.'); return; }
+  const med = document.getElementById('seMed').value;
+  const today = new Date().toISOString().slice(0,10);
+  state.sideEffects.push({ id: state.nextId++, medName: med, note, severity: state.selectedSeverity, date: today });
+  closeSheet('addSeSheet');
+  showToast('부작용이 기록되었어요.');
+  if (currentPage === 'side') renderSide();
+}
+
+function addMed() {
+  const name = document.getElementById('newMedName').value.trim();
+  if (!name) { showToast('약 이름을 입력해주세요.'); return; }
+  const time = document.getElementById('newMedTime').value;
+  const timing = document.getElementById('newMedTiming').value;
+  const type = document.getElementById('newMedType').value;
+  state.meds.push({ id: state.nextId++, name, time, timing, type, taken: false });
+  state.meds.sort((a,b) => a.time.localeCompare(b.time));
+  closeSheet('addMedSheet');
+  showToast(`${name} 이(가) 추가되었어요.`);
+  document.getElementById('newMedName').value = '';
+  if (currentPage === 'home') renderHome();
+}
+
+function openSheet_notif() {
+  renderNotifTimes();
+  openSheet('notifSheet');
+}
+
+document.getElementById('notifSheet').querySelector('[onclick="openSheet(\'notifSheet\')"]');
+
+function renderNotifTimes() {
+  document.getElementById('notifTimeList').innerHTML = state.notifTimes.map((t,i) => `
+    <div class="notif-time-row">
+      <span class="notif-time-label">알림 ${i+1}</span>
+      <input type="time" value="${t}" style="width:120px;flex-shrink:0" onchange="state.notifTimes[${i}]=this.value">
+      <button class="del-btn" onclick="removeNotifTime(${i})"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+    </div>`).join('');
+}
+
+function addNotifTime() { state.notifTimes.push('09:00'); renderNotifTimes(); }
+function removeNotifTime(i) { state.notifTimes.splice(i,1); renderNotifTimes(); }
+function saveNotifSettings() { closeSheet('notifSheet'); showToast('알림 설정이 저장되었어요.'); renderSettings(); }
+
+document.getElementById('nb-settings').addEventListener('click', () => {
+  document.getElementById('notifSheet').querySelector('.sheet-body').addEventListener('click', e => {
+    if (e.target.closest('[onclick="openSheet(\'notifSheet\')"]')) { renderNotifTimes(); }
+  }, {once:true});
+});
+
+document.querySelector('[onclick="openSheet(\'notifSheet\')"]')?.addEventListener('click', () => renderNotifTimes());
+
+function openReportSheet() {
+  const weekDone = state.weekHistory.filter(h=>h==='done').length;
+  const weekPct = Math.round(weekDone/7*100);
+  const sevCount = { mild:0, moderate:0, severe:0 };
+  state.sideEffects.forEach(s => sevCount[s.severity]++);
+  const seText = state.sideEffects.length === 0 ? '없음' :
+    state.sideEffects.map(s=>`• [${s.date}] ${s.medName}: ${s.note} (${{mild:'경미',moderate:'보통',severe:'심함'}[s.severity]})`).join('\n');
+  const medText = state.meds.map(m=>`• ${m.name} — ${m.timing} ${m.time}`).join('\n');
+
+  const reportHtml = `
+    <div style="background:var(--bg);border-radius:var(--radius-md);padding:16px;font-size:13px;line-height:1.8;color:var(--text-primary);border:0.5px solid var(--border);">
+      <div style="font-size:15px;font-weight:600;margin-bottom:12px;color:var(--text-primary)">📋 복약 현황 리포트</div>
+      <div style="margin-bottom:12px">
+        <span style="font-size:11px;font-weight:600;color:var(--text-hint);display:block;margin-bottom:4px">기간</span>
+        <span>${new Date(Date.now()-6*86400000).toLocaleDateString('ko')} – ${new Date().toLocaleDateString('ko')}</span>
+      </div>
+      <div style="margin-bottom:12px">
+        <span style="font-size:11px;font-weight:600;color:var(--text-hint);display:block;margin-bottom:4px">복용 중인 약</span>
+        ${state.meds.map(m=>`<div>• ${m.name} — ${m.timing} ${m.time}</div>`).join('')}
+      </div>
+      <div style="margin-bottom:12px">
+        <span style="font-size:11px;font-weight:600;color:var(--text-hint);display:block;margin-bottom:4px">주간 복약률</span>
+        <span style="font-size:18px;font-weight:700;color:var(--teal-400)">${weekPct}%</span>
+        <span style="color:var(--text-secondary)"> (연속 복용 ${state.streak}일)</span>
+      </div>
+      <div>
+        <span style="font-size:11px;font-weight:600;color:var(--text-hint);display:block;margin-bottom:4px">이상반응 기록</span>
+        ${state.sideEffects.length === 0
+          ? '<span style="color:var(--text-secondary)">이상반응 없음</span>'
+          : state.sideEffects.map(s=>`<div style="margin-bottom:4px"><span class="badge-pill ${s.severity==='mild'?'pill-teal':s.severity==='moderate'?'pill-amber':'pill-red'}">${{mild:'경미',moderate:'보통',severe:'심함'}[s.severity]}</span> <span style="font-size:12px;color:var(--text-secondary)">${s.date}</span> ${s.medName}<br><span style="color:var(--text-primary)">${s.note}</span></div>`).join('')}
+      </div>
+    </div>`;
+
+  document.getElementById('reportSheetBody').innerHTML = `
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">진료 전 이 리포트를 의사에게 보여주거나 공유하세요.</p>
+    ${reportHtml}
+    <div style="height:8px"></div>
+  `;
+  openSheet('reportSheet');
+}
+
+function generateReportText() {
+  const weekDone = state.weekHistory.filter(h=>h==='done').length;
+  const weekPct = Math.round(weekDone/7*100);
+  return `[복약 현황 리포트]
+기간: ${new Date(Date.now()-6*86400000).toLocaleDateString('ko')} – ${new Date().toLocaleDateString('ko')}
+
+▶ 복용 중인 약
+${state.meds.map(m=>`• ${m.name} — ${m.timing} ${m.time}`).join('\n')}
+
+▶ 주간 복약률: ${weekPct}% (연속 ${state.streak}일)
+
+▶ 이상반응 기록 (${state.sideEffects.length}건)
+${state.sideEffects.length===0 ? '없음' : state.sideEffects.map(s=>`• [${s.date}] ${s.medName}: ${s.note} (${{mild:'경미',moderate:'보통',severe:'심함'}[s.severity]})`).join('\n')}`;
+}
+
+function copyReport() {
+  const text = generateReportText();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(()=>showToast('리포트가 복사되었어요.')).catch(()=>showToast('복사 실패 — 텍스트를 직접 선택해주세요.'));
+  } else {
+    showToast('복사 기능을 지원하지 않는 브라우저입니다.');
+  }
+}
+
+function shareReport() {
+  const text = generateReportText();
+  if (navigator.share) {
+    navigator.share({ title:'복약 현황 리포트', text }).then(()=>closeSheet('reportSheet')).catch(()=>{});
+  } else {
+    copyReport();
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function confetti() {
+  const colors = ['#1D9E75','#534AB7','#BA7517','#E24B4A','#378ADD'];
+  for (let i=0;i<28;i++) {
+    const el = document.createElement('div');
+    el.className = 'conf';
+    el.style.cssText = `left:${10+Math.random()*80}%;top:${20+Math.random()*40}%;width:${5+Math.random()*7}px;height:${5+Math.random()*7}px;background:${colors[Math.floor(Math.random()*5)]};animation-delay:${Math.random()*0.5}s`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 2200);
+  }
+}
+
+document.getElementById('notifSheet').addEventListener('click', e => {
+  if (e.target === document.getElementById('notifSheet')) closeSheet('notifSheet');
+});
+['addMedSheet','addSeSheet','notifSheet','reportSheet'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) closeSheet(id);
+  });
+});
+document.querySelector('[onclick="openSheet(\'notifSheet\')"]') && (() => {})();
+document.getElementById('pageContent').addEventListener('click', e => {
+  const trigger = e.target.closest('[onclick="openSheet(\'notifSheet\')"]');
+  if (trigger) renderNotifTimes();
+});
+
+showPage('home');
+</script>
+</body>
+</html>
